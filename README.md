@@ -1,48 +1,58 @@
 # Testigo
 
-Sistema móvil de monitoreo estructural para viviendas adyacentes a las obras subterráneas del Metro de Quito.
+Sistema de monitoreo estructural para las obras del Metro de Quito. Sensores y una app móvil vigilan estaciones, túneles y casas vecinas a la obra, avisan con un semáforo de riesgo y dejan evidencia inalterable. Objetivo: evitar el próximo Solanda.
 
-> Proyecto de la asignatura Dispositivos Móviles · Sistemas de Información · Universidad Central del Ecuador · Grupo 5
+> Proyecto final de Dispositivos Móviles · Ingeniería en Sistemas de Información · Universidad Central del Ecuador · Grupo 5
 
 ## Enfoque actual
 
-Desde 2017, cientos de viviendas del barrio Solanda (sur de Quito) presentan fisuras y hundimientos que sus moradores atribuyen a la construcción del Metro. Sin mediciones continuas y verificables, la causa del daño queda abierta a disputa durante años.
+Desde 2017, cientos de viviendas de Solanda (sur de Quito) presentan fisuras y hundimientos que sus moradores atribuyen al Metro. Sin un registro del estado de las estructuras antes de la obra ni mediciones continuas, la causa del daño queda abierta a disputa durante años.
 
-Testigo busca evitar que eso se repita en la extensión del Metro hacia La Ofelia, cuya construcción se prevé desde 2028. El sistema sigue tres etapas:
+Testigo mide antes, durante y después de la excavación:
 
-1. **Antes:** se registra la línea base de la vivienda antes de la excavación.
-2. **Durante:** se monitorea de forma continua y se contrasta con lluvias y sismos.
-3. **Después:** se conserva un historial con hashes verificables como evidencia.
+1. **Antes:** se registra la línea base de cada punto monitoreado.
+2. **Durante:** las lecturas de los sensores se analizan en tiempo real y se contrastan con lluvias y sismos.
+3. **Después:** cada lectura e inspección queda sellada en blockchain como evidencia verificable.
 
-La app traduce los datos en un semáforo de tres estados: 🟢 Estable, 🟡 En observación y 🔴 Crítico.
+La app traduce los datos en un semáforo de riesgo: 🟢 estable, 🟡 en observación y 🔴 crítico, con alertas push.
 
-> **Alcance:** la validación se realiza sobre una maqueta física con sensores comerciales. Testigo orienta, pero no reemplaza la inspección de un profesional ni determina la causa de una fisura. Ante una emergencia, llamar al 911.
+> Testigo orienta; no reemplaza la inspección de un profesional ni determina la causa de un daño. Ante una emergencia, llamar al 911.
 
 ## Stack tecnológico
 
-| Capa | Tecnologías |
+| Capa | Tecnología |
 |---|---|
-| Percepción | ESP32, MPU-6050 (vibración e inclinación), sensor de desplazamiento, MQTT sobre Wi-Fi |
-| Procesamiento | Python, Scrapy (INAMHI e IG-EPN), OpenCV, scikit-learn, Solidity en Ethereum Sepolia <!-- PENDIENTE: confirmar framework del backend (FastAPI, Node, etc.) y base de datos --> |
-| Presentación | React Native con Expo |
-| Diseño | Figma, Atomic Design |
+| App móvil | React Native, Expo y TypeScript (Android, iOS y web) |
+| API Gateway y servicios | NestJS con TypeScript |
+| Inteligencia artificial | Python con FastAPI (Isolation Forest y embeddings) |
+| Mensajería | RabbitMQ |
+| IoT | Broker MQTT; ESP32 con MPU-6050 y sensor de desplazamiento en una maqueta, más un simulador de lecturas |
+| Datos | PostgreSQL en Supabase, Qdrant (base vectorial) y Redis |
+| Datos externos | Scraping y APIs del INAMHI y del Instituto Geofísico |
+| Blockchain | Solidity en Polygon Amoy |
+| Analítica | PostHog |
+| Calidad y despliegue | GitHub Actions, SonarQube, Docker y Azure Container Apps |
 
-Detalle completo: [Stack tecnológico](<!-- PENDIENTE: URL de Confluence -->)
+Detalle y justificación de cada decisión: [Stack tecnológico](https://uce-team-ndyuvdu6.atlassian.net/wiki/spaces/TG/pages/9437204/Stack+tecnol+gico)
 
 ## Arquitectura de microservicios
 
-<!-- PENDIENTE: ajustar a lo definido en TG-6 -->
+Un microservicio por contexto DDD, cada uno con arquitectura hexagonal por dentro. La app solo habla con el API Gateway.
 
 | Servicio | Responsabilidad |
 |---|---|
-| Ingesta IoT | Recibe las lecturas del ESP32 por MQTT y las almacena |
-| Contexto externo | Obtiene datos de lluvias (INAMHI) y sismos (IG-EPN) |
-| Visión artificial | Mide fisuras en fotografías con OpenCV |
-| Análisis | Compara con la línea base, detecta anomalías y calcula el estado del semáforo |
-| Blockchain | Sella el hash y la fecha de cada medición en Sepolia |
-| Notificaciones | Envía alertas push a la app |
+| API Gateway | Recibe las peticiones de la app y las enruta |
+| Usuarios | Perfil, rol y vista adaptativa por edad |
+| Monitoreo | Puntos monitoreados, línea base e ingesta de lecturas |
+| IA | Detección de anomalías y búsqueda de incidentes parecidos |
+| Alertas | Semáforo de riesgo y notificaciones |
+| Inspección | Registro de inspecciones en campo |
+| Evidencia | Hash, sello en blockchain, verificación y reporte |
+| Datos externos | Lluvias (INAMHI) y sismos (Instituto Geofísico) |
 
-Diagrama y decisiones de diseño: [Arquitectura de microservicios](<!-- PENDIENTE: URL de Confluence -->)
+Los servicios se comunican por HTTPS/REST (app y Gateway), eventos en RabbitMQ y lecturas MQTT de los sensores. Cada servicio tiene su propio esquema en PostgreSQL.
+
+Diagrama, eventos y reglas de comunicación: [Arquitectura de microservicios](https://uce-team-ndyuvdu6.atlassian.net/wiki/spaces/TG/pages/9437224/Arquitectura+de+microservicios)
 
 ## Equipo (Grupo 5)
 
@@ -59,30 +69,31 @@ Diagrama y decisiones de diseño: [Arquitectura de microservicios](<!-- PENDIENT
 feature/*  →  dev  →  QA  →  main
 ```
 
-| Rama | Uso |
-|---|---|
-| `feature/*` | Trabajo de cada tarea. Se crea desde `dev`, por ejemplo `feature/TG-13-readme` |
-| `dev` | Integración de las funcionalidades terminadas |
-| `QA` | Pruebas antes de liberar |
-| `main` | Versión estable y presentable |
+| Rama | Uso | Qué se ejecuta |
+|---|---|---|
+| `feature/*` | Trabajo de cada tarea, creada desde `dev` (por ejemplo `feature/TG-13-readme`) | — |
+| `dev` | Integración de las funcionalidades terminadas | Pruebas unitarias |
+| `QA` | Revisión de calidad antes de liberar | SonarQube |
+| `main` | Versión estable | Despliegue |
 
-Reglas básicas:
-
-- Nadie hace commit directo a `dev`, `QA` ni `main`; todo entra por Pull Request.
-- Cada Pull Request enlaza su ticket de Jira (por ejemplo, `TG-13`).
-- <!-- PENDIENTE: número de revisores requeridos, si aplica -->
-
-## Enlaces
-
-- Prototipo en Figma: https://www.figma.com/design/l0q4T3Rb9uiYpgOQpLtiEy
-- Repositorio: https://github.com/DanielValenc/testigo_grupo5
-- Documentación técnica en Confluence: <!-- PENDIENTE: URL -->
-- Tablero en Jira: <!-- PENDIENTE: URL -->
+Todo cambio entra por Pull Request y enlaza su ticket de Jira (por ejemplo, `TG-13`). Nadie hace commit directo a `dev`, `QA` ni `main`.
 
 ## Estructura del repositorio
 
-<!-- PENDIENTE: pegar el árbol real de carpetas -->
+```
+testigo-grupo5/
+├── app/          # App móvil (React Native + Expo)
+├── backend/      # API Gateway y microservicios
+├── blockchain/   # Contratos inteligentes (Solidity)
+├── design/       # Diseño y prototipo
+├── docs/         # Documentación
+└── hardware/     # Maqueta, sensores y simulador de lecturas
+```
 
-## Cómo ejecutar el proyecto
+## Documentación y enlaces
 
-<!-- PENDIENTE: pasos reales para app y servidor, o enlace a Confluence -->
+- [Documentación en Confluence](https://uce-team-ndyuvdu6.atlassian.net/wiki/spaces/TG/overview)
+- [Arranque: cómo levantar el proyecto en local](https://uce-team-ndyuvdu6.atlassian.net/wiki/spaces/TG/pages/9437244/Arranque)
+- [Contrato de eventos](https://uce-team-ndyuvdu6.atlassian.net/wiki/spaces/TG/pages/9207883/Contrato+de+eventos)
+- Prototipo en Figma: https://www.figma.com/design/l0q4T3Rb9uiYpgOQpLtiEy
+- Repositorio: https://github.com/DanielValenc/testigo_grupo5
